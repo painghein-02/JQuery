@@ -1,0 +1,139 @@
+<!doctype html>
+<html
+  xmlns:mso="urn:schemas-microsoft-com:office:office"
+  xmlns:msdt="uuid:C2F41010-65B3-11d1-A29F-00AA00C14882"
+>
+  <head>
+    <title>JQuery Assignment 1</title>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="data.js"></script>
+    <style>
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+      }
+
+      table {
+        border-collapse: separate;
+        border-spacing: 0;
+        border: 1px solid black;
+        border-radius: 4px; /* works here */
+        overflow: hidden;
+        width: 60%;
+      }
+
+      table tr th,
+      table tr td {
+        border: 1px solid black;
+        padding: 5px 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 5%">ID</th>
+            <th style="width: 30%">Name</th>
+            <th>Midterm</th>
+            <th>Final</th>
+            <th>Total</th>
+            <th>Grade</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+    <script>
+      $(document).ready(function () {
+        function getGrade(totalScore) {
+          if (totalScore >= 80) return "A";
+          if (totalScore >= 70) return "B";
+          if (totalScore >= 60) return "C";
+          if (totalScore >= 50) return "D";
+          return "F";
+        }
+
+        function renderTable() {
+          const tbody = $("#table-body");
+          tbody.empty();
+
+          // Moved the loop INSIDE the renderTable function
+          students.forEach((student, index) => {
+            const total = student.midterm + student.final;
+            const grade = getGrade(total);
+
+            const tr = $("<tr>").attr("data-index", index);
+
+            // Changed <tr> to <td> and fixed chaining
+            tr.append($("<td>").text(student.id));
+            tr.append($("<td>").text(student.name)); // Fixed typo: student.name
+            tr.append(
+              $("<td>")
+                .addClass("editable")
+                .attr("data-field", "midterm") // Added quotes around "midterm"
+                .text(student.midterm),
+            );
+            tr.append(
+              $("<td>")
+                .addClass("editable")
+                .attr("data-field", "final") // Added quotes around "final"
+                .text(student.final),
+            );
+            tr.append($("<td>").addClass("total-cell").text(total));
+            tr.append($("<td>").addClass("grade-cell").text(grade));
+
+            tbody.append(tr);
+          });
+        }
+
+        // Call the function to build the table on load
+        renderTable();
+
+        // Wrapped all the clicking and input logic inside the event handler
+        $("#table-body").on("click", ".editable", function () {
+          const cell = $(this);
+
+          if (cell.find("input").length > 0) return;
+
+          const currentValue = cell.text();
+          const input = $("<input>").attr({
+            type: "number",
+            value: currentValue,
+            min: 0,
+            max: 50,
+          });
+
+          cell.empty().append(input);
+          input.focus();
+
+          input.on("keydown", function (e) {
+            if (e.key === "Enter") {
+              const newValue = parseInt($(this).val(), 10);
+
+              // Fixed: !isNaN and newValue <= 50
+              if (!isNaN(newValue) && newValue >= 0 && newValue <= 50) {
+                const field = cell.attr("data-field");
+                const studentIndex = cell.parent().attr("data-index");
+
+                // Fixed: students array (plural)
+                students[studentIndex][field] = newValue;
+                renderTable();
+              } else {
+                alert("Score must be between 0 and 50");
+                cell.text(currentValue);
+              }
+            } else if (e.key === "Escape") {
+              // Fixed: Syntax formatting and capital 'Escape'
+              cell.text(currentValue);
+            }
+          });
+
+          input.on("blur", function () {
+            cell.text(currentValue);
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
